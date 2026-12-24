@@ -251,8 +251,8 @@ function MainRadialGauge({ value, label, milestone }) {
         />
       </svg>
       <div className="gpa-main-center">
-        <span className="gpa-main-value" style={hasValue ? { color: "var(--ink)" } : undefined}>
-          {hasValue ? animated.toFixed(2) : "—"}
+        <span className={hasValue ? "gpa-main-value" : "gpa-main-value idle"} style={hasValue ? { color: "var(--ink)" } : undefined}>
+          {hasValue ? animated.toFixed(2) : "0.00"}
         </span>
         <span className="gpa-main-label">{label}</span>
         {hasValue && milestone ? (
@@ -260,7 +260,7 @@ function MainRadialGauge({ value, label, milestone }) {
             {milestone.reachedMax ? "Perfect 10" : `+${milestone.delta.toFixed(2)} → ${milestone.target.toFixed(1)}`}
           </span>
         ) : (
-          <span className="gpa-main-milestone idle">Enter marks</span>
+          <span className="gpa-main-milestone idle">Add marks to start</span>
         )}
       </div>
     </div>
@@ -585,7 +585,6 @@ export default function GpaCalculator() {
     return subjectsByKey[currentKey] ?? cloneCurriculumSubjects(selection) ?? [];
   }, [selectionReady, subjectsByKey, currentKey, selection]);
 
-  const hasSavedList = Boolean(subjectsByKey[currentKey]?.length);
   const hasSeed = Boolean(getSeededCurriculum(selection));
   const shortcuts = useMemo(() => getSeededShortcuts(), []);
 
@@ -1010,7 +1009,7 @@ export default function GpaCalculator() {
   const activeGpa = mode === "sgpa" ? sgpaResult.sgpa : cgpaResult.cgpa;
   const activeMilestone = mode === "sgpa" ? sgpaResult.milestone : cgpaResult.milestone;
   const isHighAchiever = activeGpa !== null && activeGpa >= 9.0;
-  const isUnseededEmpty = selectionReady && !hasSeed && !hasSavedList && subjects.length === 0;
+  const isEmptyCourseList = selectionReady && subjects.length === 0;
   const modalSubject = optionsModalId ? subjects.find((s) => s.id === optionsModalId) : null;
   const modalOutcome = modalSubject ? sgpaResult.outcomes[modalSubject.id] : null;
 
@@ -1068,8 +1067,8 @@ export default function GpaCalculator() {
               {mode === "sgpa"
                 ? `${sgpaResult.totalCredits}/${sgpaResult.registeredCredits} cr`
                 : `${cgpaResult.totalCredits} cr`}
-              {" · "}
-              {activeEquiv !== null ? `${activeEquiv.toFixed(1)}% equiv.` : "— equiv."}
+              <span className="gpa-sub-sep">·</span>
+              {activeEquiv !== null ? `${activeEquiv.toFixed(1)}% equiv.` : "0.0% equiv."}
             </p>
 
             {/* Grade Distribution Bar + Credits per Grade */}
@@ -1390,15 +1389,38 @@ export default function GpaCalculator() {
                     </div>
                   )}
                 </section>
-              ) : isUnseededEmpty ? (
+              ) : isEmptyCourseList ? (
                 <section className="gpa-empty-state">
-                  <div className="gpa-empty-icon"><Users size={22} /></div>
-                  <h3>No courses listed for {sessionLabel} yet</h3>
-                  <p>Add your courses to start right away — or share them so classmates get them preloaded too.</p>
+                  <div className="gpa-empty-icon">
+                    {hasSeed ? <GraduationCap size={22} /> : <Users size={22} />}
+                  </div>
+                  <h3>
+                    {hasSeed
+                      ? `All courses cleared for ${sessionLabel}`
+                      : `No courses listed for ${sessionLabel} yet`}
+                  </h3>
+                  <p>
+                    {hasSeed
+                      ? "Restore the default course list for this semester, or add your own custom courses."
+                      : "Add your courses to start right away — or share them so classmates get them preloaded too."}
+                  </p>
                   <div className="gpa-empty-actions">
+                    {hasSeed && (
+                      <button
+                        type="button"
+                        className="gpa-add-primary"
+                        onClick={() => {
+                          const restored = cloneCurriculumSubjects(selection) || [];
+                          commitSubjects(restored);
+                          showToast(`Restored ${restored.length} courses`);
+                        }}
+                      >
+                        <RotateCcw size={14} /> Restore {sessionLabel}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      className="gpa-add-primary"
+                      className={hasSeed ? "gpa-tool-btn" : "gpa-add-primary"}
                       onClick={() => {
                         setNewCourseError("");
                         setAddModalOpen(true);
@@ -1406,16 +1428,18 @@ export default function GpaCalculator() {
                     >
                       <Plus size={15} /> Add course
                     </button>
-                    <button
-                      type="button"
-                      className="gpa-tool-btn"
-                      onClick={() => {
-                        setSuggestError("");
-                        setSuggestOpen(true);
-                      }}
-                    >
-                      <Users size={15} /> Suggest courses
-                    </button>
+                    {!hasSeed && (
+                      <button
+                        type="button"
+                        className="gpa-tool-btn"
+                        onClick={() => {
+                          setSuggestError("");
+                          setSuggestOpen(true);
+                        }}
+                      >
+                        <Users size={15} /> Suggest courses
+                      </button>
+                    )}
                   </div>
                 </section>
               ) : (
@@ -1703,7 +1727,7 @@ export default function GpaCalculator() {
                 </section>
               )}
 
-              {!isUnseededEmpty && selectionReady && (
+              {!isEmptyCourseList && selectionReady && (
                 <div className="gpa-suggest-row">
                   <button
                     type="button"

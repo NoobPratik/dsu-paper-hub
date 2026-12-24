@@ -249,6 +249,7 @@ body:has(.dark-theme) {
 }
 
 .gpa-main-gauge.empty .gpa-main-track {
+  stroke-dasharray: 6 6;
   animation: gpaIdlePulse 2.8s ease-in-out infinite;
 }
 
@@ -287,6 +288,15 @@ body:has(.dark-theme) {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
+}
+
+.gpa-main-value.idle {
+  opacity: 0.34;
+}
+
+.gpa-sub-sep {
+  opacity: 0.5;
+  margin: 0 2px;
 }
 
 .gpa-main-label {
@@ -1012,13 +1022,16 @@ body:has(.dark-theme) {
 /* Empty & Suggest */
 .gpa-empty-state {
   text-align: center;
-  padding: 46px 24px;
-  border-radius: 20px;
-  background: var(--gpa-bg-solid);
-  border: 1px dashed var(--gpa-border-strong);
+  padding: 54px 28px;
+  border-radius: 22px;
+  background: var(--gpa-bg-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--gpa-border);
+  box-shadow: var(--gpa-shadow);
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .gpa-empty-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--gpa-accent-soft); color: var(--gpa-accent); display: grid; place-items: center; }
